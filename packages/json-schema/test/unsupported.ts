@@ -472,12 +472,6 @@ export const unsupportedTests: Record<
       'a colon in the first segment of a relative-path reference': true
     }
   },
-  'draft2019-09/optional/refOfUnknownKeyword': {
-    'reference internals of known non-applicator': {
-      match: true,
-      mismatch: true
-    }
-  },
   'draft2019-09/refRemote': {
     'remote HTTP ref with different $id': {
       'number is invalid': true,
@@ -534,12 +528,6 @@ export const unsupportedTests: Record<
   'draft2020-12/optional/format/uri-reference': {
     'validation of URI References': {
       'a colon in the first segment of a relative-path reference': true
-    }
-  },
-  'draft2020-12/optional/refOfUnknownKeyword': {
-    'reference internals of known non-applicator': {
-      match: true,
-      mismatch: true
     }
   },
   'draft2020-12/refRemote': {

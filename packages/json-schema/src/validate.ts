@@ -17,6 +17,64 @@ function hasOwnProperty(instance: object, key: PropertyKey): boolean {
   return Object.prototype.hasOwnProperty.call(instance, key);
 }
 
+function safeDecodeURIComponent(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * Resolves a reference with a JSON pointer to a place that `dereference` did
+ * not register, because no keyword gives a schema there: an item of `enum`,
+ * the value of `const` or of an unknown keyword. A value that is not a schema,
+ * such as an array or a number, validates everything.
+ */
+function resolveByPointer(
+  uri: string,
+  lookup: Record<string, Schema | boolean>
+): Schema | boolean | undefined {
+  const hashIndex = uri.indexOf('#');
+  const base = hashIndex === -1 ? uri : uri.slice(0, hashIndex);
+  const pointer = hashIndex === -1 ? '' : uri.slice(hashIndex + 1);
+  const resource = lookup[base];
+  if (typeof resource !== 'object' || !pointer.startsWith('/')) {
+    return undefined;
+  }
+  let target: unknown = resource;
+  for (const part of pointer.slice(1).split('/')) {
+    const key = safeDecodeURIComponent(part)
+      .replace(/~1/g, '/')
+      .replace(/~0/g, '~');
+    if (
+      typeof target !== 'object' ||
+      target === null ||
+      !Object.hasOwn(target, key)
+    ) {
+      return undefined;
+    }
+    target = (target as Record<string, unknown>)[key];
+  }
+  let schema: Schema | boolean = true;
+  if (typeof target === 'boolean') {
+    schema = target;
+  } else if (
+    typeof target === 'object' &&
+    target !== null &&
+    !Array.isArray(target)
+  ) {
+    schema = target as Schema;
+    try {
+      dereference(schema, lookup, new URL(base), pointer);
+    } catch {
+      return undefined;
+    }
+  }
+  lookup[uri] = schema;
+  return schema;
+}
+
 function decimalInteger(
   value: number
 ): [coefficient: bigint, exponent: number] {
@@ -200,7 +258,7 @@ export function validate(
 
   if ($ref !== undefined) {
     const uri = __absolute_ref__ || $ref;
-    const refSchema = lookup[uri];
+    const refSchema = lookup[uri] ?? resolveByPointer(uri, lookup);
     if (refSchema === undefined) {
       let message = `Unresolved $ref "${$ref}".`;
       if (__absolute_ref__ && __absolute_ref__ !== $ref) {

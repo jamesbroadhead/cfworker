@@ -259,4 +259,24 @@ describe('Validator', () => {
       }
     });
   });
+
+  it('resolves a $ref JSON pointer into a non-applicator keyword', () => {
+    const validator = new Validator(
+      {
+        $defs: {
+          e: { enum: [{ type: 'string' }, 42] }
+        },
+        properties: {
+          str: { $ref: '#/$defs/e/enum/0' },
+          any: { $ref: '#/$defs/e/enum/1' }
+        }
+      },
+      '2020-12'
+    );
+
+    expect(
+      validator.validate({ str: 'ok', any: { anything: true } }).valid
+    ).to.equal(true);
+    expect(validator.validate({ str: 123 }).valid).to.equal(false);
+  });
 });
