@@ -46,6 +46,16 @@ function resolveURI(reference: string, baseURI: URL): URL {
   return url;
 }
 
+// A reference that is not a URI reference resolves to nothing: it is kept as
+// written, which no schema is registered under.
+function absoluteReference(reference: string, baseURI: URL): string {
+  try {
+    return resolveURI(reference, baseURI).href;
+  } catch {
+    return reference;
+  }
+}
+
 export const schemaKeyword: Record<string, boolean> = {
   additionalItems: true,
   unevaluatedItems: true,
@@ -174,19 +184,17 @@ export function dereference(
 
   // if a $ref is found, resolve it's absolute URI.
   if (schema.$ref && schema.__absolute_ref__ === undefined) {
-    const url = resolveURI(schema.$ref, baseURI);
     Object.defineProperty(schema, '__absolute_ref__', {
       enumerable: false,
-      value: url.href
+      value: absoluteReference(schema.$ref, baseURI)
     });
   }
 
   // if a $recursiveRef is found, resolve it's absolute URI.
   if (schema.$recursiveRef && schema.__absolute_recursive_ref__ === undefined) {
-    const url = resolveURI(schema.$recursiveRef, baseURI);
     Object.defineProperty(schema, '__absolute_recursive_ref__', {
       enumerable: false,
-      value: url.href
+      value: absoluteReference(schema.$recursiveRef, baseURI)
     });
   }
 
